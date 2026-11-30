@@ -1,0 +1,38 @@
+[
+  {
+    "id": "USR-ACE1CF",
+    "username": "admin",
+    "fullName": "System Administrator",
+    "role": "ADMIN",
+    "salt": "b8efc9b6fe62130d79f208c8824073ed",
+    "passwordHash": "059ec120e05fc16a1b463ecd3e20c9b166878b2306f531d3317763980e3ba0739872a3c1fc06a9d05c3a1e8fb671b65b06649c9408b43de1dcf66f228fb1cffe",
+    "createdAt": "2026-11-30T16:14:55.431Z"
+  },
+  {
+    "id": "USR-714B1C",
+    "username": "param",
+    "fullName": "Parambrata Adhikari",
+    "role": "CUSTOMER",
+    "salt": "d4dcaf22d6176a3364d5e0d286b0e072",
+    "passwordHash": "75a30eaa04e1dacb911b5350e025996c86dd10b8484b7e2e4a2f322b2320ac6281950d903a62243370726238895d94af94dfe698b93cabf8f31991ba4f8f0fcd",
+    "createdAt": "2026-11-30T16:15:52.951Z"
+  },
+  {
+    "id": "USR-56D061",
+    "username": "pravat",
+    "fullName": "Pravat Chandra Adhikari",
+    "role": "CUSTOMER",
+    "salt": "605f1a448b7aa9f9bee15dc53011d0f1",
+    "passwordHash": "a8d56d5820fea11df8a3827d34eec52ebdeface8111c8448f9834fa7a10b0618cb70d858250a02bb569c72d06ef020d7909eeffdaf08291a07360872ba10e0e3",
+    "createdAt": "2026-11-30T18:38:47.986Z"
+  },
+  {
+    "id": "USR-FFB8BD",
+    "username": "sarmistha",
+    "fullName": "Sarmistha Adhikari",
+    "role": "ADMIN",
+    "salt": "d65ca56208bd019376682d51f0a09c9b",
+    "passwordHash": "165faf1e9e97c6247aaf7a332ef960fd23fa015f1443b728ae9cfd5ed0c4fed1822ae734ec8fc82bb241ae07aa277a1a08dc24ef2c07b3253ed21b9bb8d82605",
+    "createdAt": "2026-11-30T19:37:46.526Z"
+  }
+]

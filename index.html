@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parking Matrix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              950: '#070b14'
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- ==================== LANDING / OVERVIEW VIEW ==================== -->
+  <div id="landing-view" class="relative min-h-screen overflow-hidden flex flex-col justify-between bg-slate-950 text-slate-100">
+    <!-- Ambient Glows & Subtle Grid -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+      <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[44rem] h-[24rem] rounded-full bg-indigo-600/20 blur-3xl"></div>
+      <div class="absolute bottom-0 right-0 w-[28rem] h-[28rem] rounded-full bg-violet-600/15 blur-3xl"></div>
+      <div
+        class="absolute inset-0 opacity-[0.14]"
+        style="background-image: radial-gradient(#64748b 1px, transparent 1px); background-size: 24px 24px;"
+      ></div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="relative z-10 border-b border-slate-800/70 bg-slate-950/60 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center text-sm font-black text-white shadow-lg shadow-indigo-600/30">
+            P
+          </div>
+          <span class="font-extrabold text-sm sm:text-base tracking-tight text-white">Smart Parking Matrix</span>
+        </div>
+
+        <button
+          type="button"
+          id="open-auth-btn-nav"
+          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700/80 text-xs font-bold transition cursor-pointer"
+        >
+          Log In / Sign Up
+        </button>
+      </div>
+    </header>
+
+    <!-- Hero & Feature Showcase -->
+    <main class="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <!-- Left Column: Pitch & CTA -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-[11px] font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Real-Time Bay Allocation • Tiered Billing • Role Portals
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.12]">
+          Smarter parking control from
+          <span class="bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
+            check-in to receipt.
+          </span>
+        </h1>
+
+        <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+          Smart Parking Matrix brings multi-zone bay tracking, instant vehicle check-outs, automated rate calculations, and audit-ready receipts together in a clean workspace—built for effortless customer parking and full administrative oversight.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3.5 pt-1">
+          <button
+            type="button"
+            id="open-auth-btn"
+            class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-500 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-bold shadow-xl shadow-indigo-600/30 transition cursor-pointer"
+          >
+            Log In / Sign Up →
+          </button>
+          <span class="text-xs text-slate-400">Customer &amp; Administrator access</span>
+        </div>
+
+        <!-- 3 Highlights -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-3">
+          <div class="rounded-2xl bg-slate-900/75 border border-slate-800/90 p-4 backdrop-blur">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-xs font-extrabold mb-2.5">
+              A–Z
+            </div>
+            <div class="text-xs font-bold text-white">Zone &amp; Bay Matrix</div>
+            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+              Monitor available, reserved, and personal bays with automatic or preferred spot assignment.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900/75 border border-slate-800/90 p-4 backdrop-blur">
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 flex items-center justify-center text-xs font-extrabold mb-2.5">
+              ₹
+            </div>
+            <div class="text-xs font-bold text-white">Tiered Vehicle Billing</div>
+            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+              Configure hourly rates per vehicle class plus first-hour and subsequent-hour truck tiers.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900/75 border border-slate-800/90 p-4 backdrop-blur">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center text-xs font-extrabold mb-2.5">
+              ★
+            </div>
+            <div class="text-xs font-bold text-white">Admin &amp; History Control</div>
+            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+              Provision team accounts, track live revenue, and manage or clear transaction receipts.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Visual System Preview Card -->
+      <div class="lg:col-span-5">
+        <div class="rounded-3xl bg-slate-900/85 border border-slate-800/90 p-5 sm:p-6 shadow-2xl backdrop-blur space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800/80 pb-3.5">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">System Snapshot</div>
+              <div class="text-sm font-extrabold text-white mt-0.5">Live Operations Workflow</div>
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              READY
+            </span>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2">
+            <div class="rounded-xl bg-emerald-950/50 border border-emerald-700/50 p-2 text-center">
+              <div class="text-[11px] font-bold text-emerald-200">A1</div>
+              <div class="text-[9px] text-emerald-400/90 mt-0.5">FREE</div>
+            </div>
+            <div class="rounded-xl bg-indigo-950/60 border border-indigo-500/60 p-2 text-center">
+              <div class="text-[11px] font-bold text-indigo-200">A2</div>
+              <div class="text-[9px] text-indigo-300 mt-0.5">YOURS</div>
+            </div>
+            <div class="rounded-xl bg-amber-950/50 border border-amber-700/50 p-2 text-center">
+              <div class="text-[11px] font-bold text-amber-200">A3</div>
+              <div class="text-[9px] text-amber-300 mt-0.5">PARKED</div>
+            </div>
+            <div class="rounded-xl bg-emerald-950/50 border border-emerald-700/50 p-2 text-center">
+              <div class="text-[11px] font-bold text-emerald-200">A4</div>
+              <div class="text-[9px] text-emerald-400/90 mt-0.5">FREE</div>
+            </div>
+            <div class="rounded-xl bg-emerald-950/50 border border-emerald-700/50 p-2 text-center">
+              <div class="text-[11px] font-bold text-emerald-200">A5</div>
+              <div class="text-[9px] text-emerald-400/90 mt-0.5">FREE</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-950/85 border border-slate-800/80 p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between text-slate-300">
+              <span>1. Select bay &amp; check in vehicle</span>
+              <span class="text-indigo-400 font-semibold">Instant</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-300">
+              <span>2. Calculate hourly / tiered fee</span>
+              <span class="text-amber-300 font-semibold">Automated</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-300">
+              <span>3. Settle &amp; log digital receipt</span>
+              <span class="text-emerald-300 font-semibold">Saved</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 text-[11px] text-slate-400">
+            <span>Car • Bike • SUV • EV • Truck</span>
+            <span class="font-semibold text-slate-200">v1.0</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="relative z-10 border-t border-slate-900 py-4 px-4 sm:px-6 text-center text-[11px] text-slate-500">
+      Smart Parking Matrix — Intelligent Parking &amp; Billing Management
+    </footer>
+  </div>
+
+  <!-- ==================== AUTHENTICATION VIEW ==================== -->
+  <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950 to-slate-950">
+    <div class="w-full max-w-md bg-slate-900/90 border border-slate-800/90 rounded-3xl p-8 shadow-2xl backdrop-blur">
+      <div class="text-center mb-7">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-xl font-black text-white shadow-lg shadow-indigo-600/30">
+          P
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">Smart Parking Matrix</h1>
+        <p class="text-xs text-slate-400 mt-1">Sign in as Customer or Administrator</p>
+      </div>
+
+      <!-- Role Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-950 border border-slate-800/80 mb-6">
+        <button type="button" id="tab-customer" class="py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition cursor-pointer">
+          🚗 Customer
+        </button>
+        <button type="button" id="tab-admin" class="py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer">
+          👑 Administrator
+        </button>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div id="register-name-group" class="hidden">
+          <label for="auth-fullname" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            Full Name
+          </label>
+          <input
+            type="text"
+            id="auth-fullname"
+            placeholder="Enter your full name"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <div>
+          <label for="auth-username" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            Username
+          </label>
+          <input
+            type="text"
+            id="auth-username"
+            required
+            autocomplete="username"
+            placeholder="Enter your username"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <div>
+          <label for="auth-password" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            Password
+          </label>
+          <input
+            type="password"
+            id="auth-password"
+            required
+            autocomplete="current-password"
+            placeholder="Enter your password"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <div id="auth-error" class="hidden rounded-xl bg-rose-950/70 border border-rose-800/80 px-4 py-2.5 text-xs text-rose-300"></div>
+
+        <button
+          type="submit"
+          id="auth-submit-btn"
+          class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-indigo-600/30 transition cursor-pointer"
+        >
+          Sign In as Customer
+        </button>
+      </form>
+
+      <div id="customer-extras" class="pt-3 mt-4 border-t border-slate-800/80 text-center">
+        <button type="button" id="toggle-register-btn" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer">
+          New user? Create an individual account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN DASHBOARD (POST LOGIN) ==================== -->
+  <div id="dashboard-view" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="border-b border-slate-800/90 bg-slate-900/70 backdrop-blur sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-sm font-black text-white">
+            P
+          </div>
+          <div>
+            <div class="font-bold text-sm sm:text-base leading-tight">Smart Parking Matrix</div>
+            <div id="role-badge" class="text-[11px] text-slate-400">Session Active</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden sm:block">
+            <div id="user-display-name" class="text-xs font-semibold text-white"></div>
+            <div id="user-display-handle" class="text-[11px] text-slate-400"></div>
+          </div>
+          <button
+            type="button"
+            id="refresh-btn"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer"
+          >
+            Refresh
+          </button>
+          <button
+            type="button"
+            id="logout-btn"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition cursor-pointer"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div id="dashboard-banner" class="hidden rounded-2xl px-4 py-3 text-xs font-medium border"></div>
+
+      <!-- Latest Checkout Transaction Receipt Card (Appears immediately after Checkout) -->
+      <section id="last-receipt-card" class="hidden bg-emerald-950/30 border border-emerald-500/40 rounded-2xl p-5">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              Latest Transaction Receipt
+            </span>
+            <h2 id="receipt-card-title" class="text-base font-extrabold text-white mt-1.5"></h2>
+          </div>
+          <div id="receipt-card-amount" class="text-2xl font-black text-emerald-300"></div>
+        </div>
+        <div id="receipt-card-meta" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs text-slate-300"></div>
+      </section>
+
+      <!-- Admin Controls (Shown Only for ADMIN) -->
+      <section id="admin-panel" class="hidden bg-slate-900/80 border border-amber-500/30 rounded-2xl p-5 space-y-5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-amber-300">Administrator Controls</h2>
+            <p class="text-[11px] text-slate-400">Zones A–Z (max 10 spots per zone) and hourly fees by vehicle type (Truck: 100 first hr + 30/hr after).</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            ADMIN ONLY
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Add Parking Spots -->
+          <form id="admin-add-spots-form" class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold text-white">Add Parking Spots / Zone (A–Z)</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="admin-zone-prefix" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  Zone (A–Z)
+                </label>
+                <input
+                  type="text"
+                  id="admin-zone-prefix"
+                  required
+                  maxlength="1"
+                  placeholder="e.g., B"
+                  class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white uppercase focus:outline-none focus:border-amber-500"
+                />
+              </div>
+              <div>
+                <label for="admin-spot-count" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  Spot Count
+                </label>
+                <input
+                  type="number"
+                  id="admin-spot-count"
+                  required
+                  min="1"
+                  max="10"
+                  value="5"
+                  class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              class="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer"
+            >
+              Add Spots
+            </button>
+          </form>
+
+          <!-- Remove a Spot -->
+          <form id="admin-remove-spot-form" class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold text-white">Remove Parking Spot</div>
+            <div>
+              <label for="admin-remove-spot-id" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Spot ID
+              </label>
+              <input
+                type="text"
+                id="admin-remove-spot-id"
+                required
+                placeholder="e.g., B5"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white uppercase focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <button
+              type="submit"
+              class="w-full py-2 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 text-rose-200 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
+            >
+              Remove Spot
+            </button>
+          </form>
+
+          <!-- Update Fees per Vehicle Type -->
+          <form id="admin-rates-form" class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold text-white">Hourly Fee by Vehicle Type</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div>
+                <label for="rate-car" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Car</label>
+                <input id="rate-car" type="number" step="0.01" min="0" placeholder="40" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label for="rate-motorcycle" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Bike</label>
+                <input id="rate-motorcycle" type="number" step="0.01" min="0" placeholder="20" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label for="rate-suv" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">SUV</label>
+                <input id="rate-suv" type="number" step="0.01" min="0" placeholder="60" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label for="rate-ev" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">EV</label>
+                <input id="rate-ev" type="number" step="0.01" min="0" placeholder="30" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500" />
+              </div>
+              <div class="col-span-2 sm:col-span-2">
+                <label for="rate-truck" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Truck (1st Hr)</label>
+                <input id="rate-truck" type="number" step="0.01" min="0" placeholder="100" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+            <button
+              type="submit"
+              class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Update Fees
+            </button>
+          </form>
+        </div>
+
+        <!-- PASTE THE NEW FORM RIGHT HERE (between </div> and </section>) -->
+        <form id="admin-create-user-form" class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-4 space-y-3">
+          <div class="text-xs font-bold text-white">Provision Team Account (Pre-Set Credentials)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label for="new-user-fullname" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Full Name</label>
+              <input
+                type="text"
+                id="new-user-fullname"
+                placeholder="e.g., Rohan Sen"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label for="new-user-username" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Username</label>
+              <input
+                type="text"
+                id="new-user-username"
+                required
+                placeholder="e.g., rohan_admin"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label for="new-user-password" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Set Password</label>
+              <input
+                type="password"
+                id="new-user-password"
+                required
+                minlength="6"
+                placeholder="Min 6 characters"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label for="new-user-role" class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Role</label>
+              <select
+                id="new-user-role"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+              >
+                <option value="ADMIN">Administrator</option>
+                <option value="CUSTOMER">Customer</option>
+              </select>
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer"
+          >
+            Create Account
+          </button>
+        </form>
+
+      </section>
+
+      <!-- Summary Stats -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Spots</div>
+          <div id="stat-total" class="text-2xl font-extrabold text-white mt-1">0</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Available</div>
+          <div id="stat-available" class="text-2xl font-extrabold text-emerald-300 mt-1">0</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">Occupied</div>
+          <div id="stat-occupied" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-indigo-400 font-semibold">Revenue</div>
+          <div id="stat-revenue" class="text-2xl font-extrabold text-indigo-300 mt-1">₹0.00</div>
+        </div>
+      </section>
+
+      <!-- Action Grid -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Park / Check-In Card -->
+        <div class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-5 space-y-4">
+          <h2 class="text-sm font-bold text-white">Park Vehicle</h2>
+          <form id="park-form" class="space-y-3">
+            <div>
+              <label for="license-plate" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                License Plate
+              </label>
+              <input
+                type="text"
+                id="license-plate"
+                required
+                placeholder="e.g., WB24AB1234"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="vehicle-type" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  Vehicle Type
+                </label>
+                <select
+                  id="vehicle-type"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="CAR">Car</option>
+                  <option value="MOTORCYCLE">Motorcycle</option>
+                  <option value="SUV">SUV</option>
+                  <option value="EV">EV</option>
+                  <option value="TRUCK">Truck</option>
+                </select>
+              </div>
+              <div>
+                <label for="spot-select" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  Preferred Spot
+                </label>
+                <select
+                  id="spot-select"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="">Auto-Assign</option>
+                </select>
+              </div>
+            </div>
+            <button
+              type="submit"
+              class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Reserve &amp; Park
+            </button>
+          </form>
+        </div>
+
+        <!-- Parking Matrix -->
+        <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-sm font-bold text-white">Live Parking Matrix</h2>
+            <div class="flex items-center gap-3 text-[11px] text-slate-400">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Available</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>Your Spot</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Reserved / Occupied</span>
+            </div>
+          </div>
+          <div id="spots-grid" class="space-y-5"></div>
+        </div>
+      </section>
+
+      <!-- Active Sessions & Receipts -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-white">Active Parked Vehicles</h2>
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+              <label for="sim-hours-input">Sim Hrs:</label>
+              <input
+                id="sim-hours-input"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Auto"
+                title="Optional: enter hours (e.g. 3) to test tiered billing on checkout"
+                class="w-16 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+          <div id="active-sessions-list" class="space-y-2.5 text-xs text-slate-300"></div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-white">Receipts &amp; History</h2>
+            <button
+              type="button"
+              id="admin-clear-receipts-btn"
+              onclick="clearAllReceipts()"
+              class="hidden px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 border border-rose-500/30 text-[11px] font-semibold transition cursor-pointer"
+            >
+              Clear All
+            </button>
+          </div>
+          <div id="receipts-list" class="space-y-2.5 text-xs text-slate-300"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE = '/api';
+    const MAX_SPOTS_PER_ROW = 5;
+    const MAX_SPOTS_PER_ZONE = 10;
+
+    let selectedRoleTab = 'CUSTOMER';
+    let isRegisterMode = false;
+    let authToken = localStorage.getItem('spm_token') || '';
+    let currentUser = JSON.parse(localStorage.getItem('spm_user') || 'null');
+
+    const tabCustomer = document.getElementById('tab-customer');
+    const tabAdmin = document.getElementById('tab-admin');
+    const authView = document.getElementById('auth-view');
+    const landingView = document.getElementById('landing-view');
+
+    function showLandingView() {
+      dashboardView.classList.add('hidden');
+      authView.classList.add('hidden');
+      landingView.classList.remove('hidden');
+    }
+
+    function showAuthScreen() {
+      landingView.classList.add('hidden');
+      dashboardView.classList.add('hidden');
+      authView.classList.remove('hidden');
+      updateAuthTabs();
+    }
+
+    document.getElementById('open-auth-btn').onclick = showAuthScreen;
+    document.getElementById('open-auth-btn-nav').onclick = showAuthScreen;
+    const dashboardView = document.getElementById('dashboard-view');
+    const authError = document.getElementById('auth-error');
+
+    function formatMoney(val) {
+      return `₹${Number(val ?? 0).toFixed(2)}`;
+    }
+
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.remove('hidden');
+    }
+
+    function clearAuthError() {
+      authError.textContent = '';
+      authError.classList.add('hidden');
+    }
+
+    function showBanner(msg, isError = false) {
+      const banner = document.getElementById('dashboard-banner');
+      banner.textContent = msg;
+      banner.className = isError
+        ? 'rounded-2xl px-4 py-3 text-xs font-medium border bg-rose-950/70 border-rose-800 text-rose-200'
+        : 'rounded-2xl px-4 py-3 text-xs font-medium border bg-emerald-950/60 border-emerald-800 text-emerald-200';
+      banner.classList.remove('hidden');
+    }
+
+    function renderReceiptCard(r) {
+      const card = document.getElementById('last-receipt-card');
+      if (!r) return;
+
+      const plate = r.licensePlate || r.plate || r.vehiclePlate || 'Vehicle';
+      const spot = r.spotId || r.spot || '-';
+      const vType = r.vehicleType || 'VEHICLE';
+      const duration = r.duration || (r.hoursBilled ? `${r.hoursBilled} hr(s)` : '1 hr(s)');
+      const amount = Number(r.fee ?? r.amount ?? r.totalFee ?? 0);
+      const receiptId = r.id || 'RCP';
+      const checkoutTime = r.exitTime ? new Date(r.exitTime).toLocaleTimeString() : 'Just now';
+
+      document.getElementById('receipt-card-title').textContent =
+        `Receipt ${receiptId} • ${plate} (${vType}) — Spot ${spot}`;
+      document.getElementById('receipt-card-amount').textContent = formatMoney(amount);
+      document.getElementById('receipt-card-meta').innerHTML = `
+        <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+          <div class="text-[10px] uppercase text-slate-400">Duration</div>
+          <div class="font-bold text-white mt-0.5">${duration}</div>
+        </div>
+        <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+          <div class="text-[10px] uppercase text-slate-400">Rate Breakdown</div>
+          <div class="font-bold text-white mt-0.5">${r.breakdown || 'Standard'}</div>
+        </div>
+        <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+          <div class="text-[10px] uppercase text-slate-400">Checked Out By</div>
+          <div class="font-bold text-white mt-0.5">@${r.checkedOutBy || r.ownerUsername || 'user'}</div>
+        </div>
+        <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+          <div class="text-[10px] uppercase text-slate-400">Settled At</div>
+          <div class="font-bold text-white mt-0.5">${checkoutTime}</div>
+        </div>
+      `;
+      card.classList.remove('hidden');
+    }
+
+    function updateAuthTabs() {
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const nameGroup = document.getElementById('register-name-group');
+      const custExtras = document.getElementById('customer-extras');
+      const toggleBtn = document.getElementById('toggle-register-btn');
+
+      clearAuthError();
+
+      if (selectedRoleTab === 'CUSTOMER') {
+        tabCustomer.className = 'py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition cursor-pointer';
+        tabAdmin.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+        custExtras.classList.remove('hidden');
+        nameGroup.classList.toggle('hidden', !isRegisterMode);
+        submitBtn.innerText = isRegisterMode ? 'Create Customer Account' : 'Sign In as Customer';
+        submitBtn.className = 'w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-indigo-600/30 transition cursor-pointer';
+      } else {
+        isRegisterMode = false;
+        toggleBtn.innerText = 'New user? Create an individual account';
+        tabAdmin.className = 'py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow transition cursor-pointer';
+        tabCustomer.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+        nameGroup.classList.add('hidden');
+        custExtras.classList.add('hidden');
+        submitBtn.innerText = 'Sign In as Administrator';
+        submitBtn.className = 'w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-amber-500/25 transition cursor-pointer';
+      }
+    }
+
+    tabCustomer.onclick = () => {
+      selectedRoleTab = 'CUSTOMER';
+      updateAuthTabs();
+    };
+
+    tabAdmin.onclick = () => {
+      selectedRoleTab = 'ADMIN';
+      updateAuthTabs();
+    };
+
+    document.getElementById('toggle-register-btn').onclick = (e) => {
+      isRegisterMode = !isRegisterMode;
+      e.target.innerText = isRegisterMode
+        ? 'Already have an account? Sign in'
+        : 'New user? Create an individual account';
+      updateAuthTabs();
+    };
+
+    document.getElementById('login-form').onsubmit = async (e) => {
+      e.preventDefault();
+      clearAuthError();
+
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const fullName = document.getElementById('auth-fullname').value.trim();
+
+      const endpoint = isRegisterMode ? `${API_BASE}/auth/register` : `${API_BASE}/auth/login`;
+      const payload = isRegisterMode
+        ? { username, password, fullName }
+        : { username, password, role: selectedRoleTab };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showAuthError(data.error || 'Authentication failed.');
+          return;
+        }
+
+        authToken = data.token;
+        currentUser = data.user;
+        localStorage.setItem('spm_token', authToken);
+        localStorage.setItem('spm_user', JSON.stringify(currentUser));
+        enterDashboard();
+      } catch (err) {
+        showAuthError('Failed to fetch');
+      }
+    };
+
+    function enterDashboard() {
+      landingView.classList.add('hidden');
+      authView.classList.add('hidden');
+      dashboardView.classList.remove('hidden');
+
+      document.getElementById('user-display-name').textContent = currentUser?.fullName || currentUser?.username || 'User';
+      document.getElementById('user-display-handle').textContent = `@${currentUser?.username || ''}`;
+      document.getElementById('role-badge').textContent =
+        currentUser?.role === 'ADMIN' ? 'Administrator Portal' : 'Customer Portal';
+
+      const adminPanel = document.getElementById('admin-panel');
+      if (adminPanel) {
+        adminPanel.classList.toggle('hidden', currentUser?.role !== 'ADMIN');
+      }
+
+      loadParkingState();
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+        'x-auth-token': authToken
+      };
+      const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      const data = await res.json();
+      if (res.status === 401) {
+        logout();
+        throw new Error(data.error || 'Session expired. Please sign in again.');
+      }
+      if (!res.ok) {
+        throw new Error(data.error || 'Request failed.');
+      }
+      return data;
+    }
+
+    async function loadParkingState() {
+      try {
+        const state = await apiFetch('/parking/status');
+        renderState(state);
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    }
+
+    function getZoneKey(spot) {
+      const id = String(spot.id || spot.spotId || spot.zone || '').trim().toUpperCase();
+      const match = id.match(/^[A-Z]/);
+      return match ? match[0] : null;
+    }
+
+    function buildSpotCard(spot) {
+      const spotId = spot.id || spot.spotId;
+      const isAvailable = spot.status === 'AVAILABLE' || (!spot.isOccupied && !spot.occupiedBy);
+      const isMine = spot.ownerUsername && currentUser && spot.ownerUsername === currentUser.username;
+
+      let cardStyle = 'bg-amber-950/40 border-amber-700/60 text-amber-200';
+      let label = spot.status || 'RESERVED';
+      if (isAvailable) {
+        cardStyle = 'bg-emerald-950/40 border-emerald-700/60 text-emerald-200';
+        label = 'AVAILABLE';
+      } else if (isMine) {
+        cardStyle = 'bg-indigo-950/50 border-indigo-500/70 text-indigo-200';
+        label = 'YOUR SPOT';
+      }
+
+      const el = document.createElement('div');
+      el.className = `rounded-xl border p-3 ${cardStyle}`;
+      el.innerHTML = `
+        <div class="flex items-center justify-between font-bold text-xs">
+          <span>${spotId}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-black/30">${label}</span>
+        </div>
+        <div class="text-[11px] opacity-80 mt-1.5 truncate">
+          ${isAvailable ? (spot.type || 'Standard Bay') : (spot.licensePlate || 'Booked')}
+        </div>
+      `;
+      return el;
+    }
+
+    function renderState(state) {
+      const rawSpots = state.spots || [];
+
+      const zoneMap = new Map();
+      for (const spot of rawSpots) {
+        const zone = getZoneKey(spot);
+        if (!zone) continue;
+
+        const list = zoneMap.get(zone) || [];
+        if (list.length >= MAX_SPOTS_PER_ZONE) {
+          continue;
+        }
+        list.push(spot);
+        zoneMap.set(zone, list);
+      }
+
+      const visibleSpots = Array.from(zoneMap.values()).flat();
+
+      const rawSessions =
+        state.activeSessions ||
+        state.activeVehicles ||
+        state.parkedVehicles ||
+        state.vehicles ||
+        [];
+
+      const activeSessions = rawSessions.length
+        ? rawSessions
+        : visibleSpots
+            .filter((s) => s.status !== 'AVAILABLE' && (s.isOccupied || s.licensePlate || s.plate || s.ownerUsername))
+            .map((s) => ({
+              licensePlate: s.licensePlate || s.plate || 'Vehicle',
+              spotId: s.id || s.spotId,
+              vehicleType: s.vehicleType || s.type || 'VEHICLE',
+              ownerUsername: s.ownerUsername || s.username || ''
+            }));
+
+      const receipts =
+        state.receipts ||
+        state.history ||
+        state.transactions ||
+        [];
+
+      const revenue = typeof state.revenue === 'number'
+        ? state.revenue
+        : receipts.reduce((sum, r) => sum + Number(r.fee ?? r.amount ?? r.totalFee ?? 0), 0);
+
+      const availableCount = visibleSpots.filter((s) => s.status === 'AVAILABLE' || !s.isOccupied).length;
+      const occupiedCount = visibleSpots.length - availableCount;
+
+      document.getElementById('stat-total').textContent = visibleSpots.length;
+      document.getElementById('stat-available').textContent = availableCount;
+      document.getElementById('stat-occupied').textContent = occupiedCount;
+      document.getElementById('stat-revenue').textContent = formatMoney(revenue);
+
+      const spotSelect = document.getElementById('spot-select');
+      spotSelect.innerHTML = '<option value="">Auto-Assign</option>';
+      visibleSpots
+        .filter((s) => s.status === 'AVAILABLE' || !s.isOccupied)
+        .forEach((s) => {
+          const opt = document.createElement('option');
+          opt.value = s.id || s.spotId;
+          opt.textContent = `${s.id || s.spotId} (${s.type || 'STANDARD'})`;
+          spotSelect.appendChild(opt);
+        });
+
+      const grid = document.getElementById('spots-grid');
+      grid.innerHTML = '';
+
+      if (!zoneMap.size) {
+        grid.innerHTML = '<div class="text-xs text-slate-500">No parking spots configured.</div>';
+      } else {
+        for (const [zone, zoneSpots] of zoneMap.entries()) {
+          const zoneSection = document.createElement('div');
+          zoneSection.className = 'space-y-2.5';
+
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400';
+          header.innerHTML = `
+            <span>Zone ${zone}</span>
+            <span>${zoneSpots.length} / ${MAX_SPOTS_PER_ZONE} max spaces</span>
+          `;
+          zoneSection.appendChild(header);
+
+          for (let i = 0; i < zoneSpots.length; i += MAX_SPOTS_PER_ROW) {
+            const rowChunk = zoneSpots.slice(i, i + MAX_SPOTS_PER_ROW);
+            const rowGrid = document.createElement('div');
+            rowGrid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3';
+            rowChunk.forEach((spot) => rowGrid.appendChild(buildSpotCard(spot)));
+            zoneSection.appendChild(rowGrid);
+          }
+
+          grid.appendChild(zoneSection);
+        }
+      }
+
+      const sessionsBox = document.getElementById('active-sessions-list');
+      if (!activeSessions.length) {
+        sessionsBox.innerHTML = '<div class="text-slate-500">No active parked vehicles.</div>';
+      } else {
+        sessionsBox.innerHTML = activeSessions.map((item) => {
+          const plate = item.licensePlate || item.plate || 'Vehicle';
+          const spot = item.spotId || item.spot || '';
+          const spotLabel = spot || '-';
+          const owner = item.ownerUsername || item.username || '';
+          return `
+            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800/80">
+              <div>
+                <div class="font-bold text-white">${plate} <span class="text-indigo-400 font-normal">• Spot ${spotLabel}</span></div>
+                <div class="text-[11px] text-slate-400">${item.vehicleType || 'VEHICLE'}${owner ? ` • @${owner}` : ''}</div>
+              </div>
+              <button
+                type="button"
+                onclick="checkoutVehicle('${spot}', '${plate}')"
+                class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-semibold transition cursor-pointer"
+              >
+                Checkout &amp; Pay
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const isAdmin = currentUser?.role === 'ADMIN';
+      const clearBtn = document.getElementById('admin-clear-receipts-btn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !isAdmin || !receipts.length);
+      }
+
+      const receiptsBox = document.getElementById('receipts-list');
+      if (!receipts.length) {
+        receiptsBox.innerHTML = '<div class="text-slate-500">No completed receipts yet.</div>';
+      } else {
+        receiptsBox.innerHTML = receipts.map((r) => {
+          const plate = r.licensePlate || r.plate || r.vehiclePlate || 'Receipt';
+          const spot = r.spotId || r.spot || '-';
+          const duration =
+            r.duration ||
+            (r.hoursBilled ? `${r.hoursBilled} hr(s)` : '') ||
+            (r.hours !== undefined ? `${r.hours} hr(s)` : '') ||
+            'Completed';
+          const breakdown = r.breakdown ? ` • ${r.breakdown}` : '';
+          const rId = r.id ? `${r.id} • ` : '';
+          const amount = Number(r.fee ?? r.amount ?? r.totalFee ?? 0);
+          const deleteBtnHtml = isAdmin && r.id
+            ? `<button
+                type="button"
+                onclick="deleteReceipt('${r.id}')"
+                class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 border border-rose-500/30 text-[11px] font-semibold transition cursor-pointer"
+              >
+                Delete
+              </button>`
+            : '';
+          return `
+            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800/80">
+              <div>
+                <div class="font-bold text-white">${plate} <span class="text-slate-400 font-normal">• Spot ${spot}</span></div>
+                <div class="text-[11px] text-slate-400">${rId}${duration}${breakdown}</div>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <div class="font-bold text-emerald-300">${formatMoney(amount)}</div>
+                ${deleteBtnHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    document.getElementById('admin-add-spots-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const zonePrefix = document.getElementById('admin-zone-prefix').value.trim().toUpperCase();
+      const count = Number(document.getElementById('admin-spot-count').value);
+
+      try {
+        await apiFetch('/admin/spots', {
+          method: 'POST',
+          body: JSON.stringify({ zonePrefix, count })
+        });
+        document.getElementById('admin-zone-prefix').value = '';
+        showBanner(`Added ${count} spot(s) to Zone ${zonePrefix}.`);
+        await loadParkingState();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    };
+
+    document.getElementById('admin-remove-spot-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const spotId = document.getElementById('admin-remove-spot-id').value.trim().toUpperCase();
+
+      try {
+        await apiFetch(`/admin/spots/${encodeURIComponent(spotId)}`, {
+          method: 'DELETE'
+        });
+        document.getElementById('admin-remove-spot-id').value = '';
+        showBanner(`Removed spot ${spotId}.`);
+        await loadParkingState();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    };
+
+    document.getElementById('admin-rates-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const ratesPayload = {};
+      const entries = [
+        ['CAR', 'rate-car'],
+        ['MOTORCYCLE', 'rate-motorcycle'],
+        ['SUV', 'rate-suv'],
+        ['EV', 'rate-ev'],
+        ['TRUCK', 'rate-truck']
+      ];
+
+      for (const [key, inputId] of entries) {
+        const val = document.getElementById(inputId).value;
+        if (val !== '') {
+          ratesPayload[key] = Number(val);
+        }
+      }
+
+      try {
+        await apiFetch('/admin/rates', {
+          method: 'PUT',
+          body: JSON.stringify(ratesPayload)
+        });
+        showBanner('Vehicle hourly rates updated.');
+        await loadParkingState();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    };
+
+    // PASTE THIS RIGHT HERE (after admin-rates-form's closing };)
+    document.getElementById('admin-create-user-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById('new-user-fullname').value.trim();
+      const username = document.getElementById('new-user-username').value.trim().toLowerCase();
+      const password = document.getElementById('new-user-password').value;
+      const role = document.getElementById('new-user-role').value;
+
+      try {
+        const res = await apiFetch('/admin/users', {
+          method: 'POST',
+          body: JSON.stringify({ fullName, username, password, role })
+        });
+        e.target.reset();
+        showBanner(`Created ${res.user.role} account for @${res.user.username}.`);
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    };
+
+    document.getElementById('park-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const licensePlate = document.getElementById('license-plate').value.trim().toUpperCase();
+      const vehicleType = document.getElementById('vehicle-type').value;
+      const spotId = document.getElementById('spot-select').value || undefined;
+
+      try {
+        await apiFetch('/parking/park', {
+          method: 'POST',
+          body: JSON.stringify({ licensePlate, vehicleType, spotId })
+        });
+        document.getElementById('license-plate').value = '';
+        showBanner(`Vehicle ${licensePlate} parked successfully.`);
+        await loadParkingState();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    };
+
+    window.checkoutVehicle = async function (spotId, licensePlate) {
+      const simInput = document.getElementById('sim-hours-input')?.value;
+      const simulatedHours = simInput && Number(simInput) > 0 ? Number(simInput) : undefined;
+
+      try {
+        const result = await apiFetch('/parking/exit', {
+          method: 'POST',
+          body: JSON.stringify({ spotId, licensePlate, simulatedHours })
+        });
+        const receipt = result.receipt || result;
+        const feeVal = receipt.fee ?? receipt.amount ?? receipt.totalFee;
+        const feeText = feeVal !== undefined ? ` — Fee: ${formatMoney(feeVal)}` : '';
+
+        renderReceiptCard(receipt);
+        showBanner(`Checked out ${licensePlate || spotId}${feeText}. Receipt saved to history.`);
+        await loadParkingState();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    };
+
+    window.deleteReceipt = async function (receiptId) {
+  try {
+    await apiFetch(`/admin/receipts/${encodeURIComponent(receiptId)}`, {
+      method: 'DELETE'
+    });
+    showBanner(`Deleted receipt ${receiptId}.`);
+    await loadParkingState();
+  } catch (err) {
+    showBanner(err.message, true);
+  }
+};
+
+window.clearAllReceipts = async function () {
+  try {
+    await apiFetch('/admin/receipts', {
+      method: 'DELETE'
+    });
+    showBanner('Cleared all receipts from history.');
+    await loadParkingState();
+  } catch (err) {
+    showBanner(err.message, true);
+  }
+};
+
+    async function logout() {
+      try {
+        if (authToken) {
+          await fetch(`${API_BASE}/auth/logout`, {
+            method: 'POST',
+            headers: { 'x-auth-token': authToken }
+          });
+        }
+      } catch (_) {}
+      authToken = '';
+      currentUser = null;
+      localStorage.removeItem('spm_token');
+      localStorage.removeItem('spm_user');
+      dashboardView.classList.add('hidden');
+      authView.classList.remove('hidden');
+      showLandingView();
+      updateAuthTabs();
+    }
+
+    document.getElementById('logout-btn').onclick = logout;
+    document.getElementById('refresh-btn').onclick = loadParkingState;
+
+    updateAuthTabs();
+    if (authToken && currentUser) {
+      enterDashboard();
+    } else {
+      showLandingView();
+    }
+  </script>
+</body>
+</html>

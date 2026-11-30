@@ -1,0 +1,93 @@
+{
+  "spots": [
+    {
+      "id": "A1",
+      "spotId": "A1",
+      "zone": "A",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "A2",
+      "spotId": "A2",
+      "zone": "A",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "A3",
+      "spotId": "A3",
+      "zone": "A",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "A4",
+      "spotId": "A4",
+      "zone": "A",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "A5",
+      "spotId": "A5",
+      "zone": "A",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "A6",
+      "spotId": "A6",
+      "zone": "A",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "A7",
+      "spotId": "A7",
+      "zone": "A",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "A8",
+      "spotId": "A8",
+      "zone": "A",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    }
+  ],
+  "activeSessions": [],
+  "receipts": [
+    {
+      "id": "RCP-1796068234085-CVZT",
+      "licensePlate": "WB900060",
+      "vehicleType": "CAR",
+      "spotId": "A1",
+      "ownerUsername": "admin",
+      "checkedOutBy": "param",
+      "entryTime": "2026-11-30T19:36:51.881Z",
+      "exitTime": "2026-11-30T19:50:34.085Z",
+      "hoursBilled": 1,
+      "fee": 40,
+      "amount": 40,
+      "duration": "1 hr(s)",
+      "breakdown": "1 hr(s) @ 40/hr"
+    }
+  ],
+  "hourlyRates": {
+    "CAR": 40,
+    "MOTORCYCLE": 20,
+    "SUV": 60,
+    "EV": 30,
+    "TRUCK": 100
+  }
+}
