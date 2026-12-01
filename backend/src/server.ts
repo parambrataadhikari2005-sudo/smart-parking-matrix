@@ -243,14 +243,14 @@ app.get('/api/parking/status', requireAuth, (req: Request, res: Response) => {
   return res.json(lotManager.getStatus(activeAuth));
 });
 
-app.post('/api/parking/park', requireAuth, (req: Request, res: Response) => {
+app.post('/api/parking/park', requireAuth, async (req: Request, res: Response) => {
   try {
     const activeAuth = (req as Request & { authUser?: AuthSession }).authUser;
     const licensePlate = String(req.body?.licensePlate || '').trim().toUpperCase();
     const vehicleType = String(req.body?.vehicleType || 'CAR').trim().toUpperCase();
     const spotId = req.body?.spotId ? String(req.body.spotId).trim().toUpperCase() : undefined;
 
-    const result = lotManager.parkVehicle({
+    const result = await lotManager.parkVehicle({
       licensePlate,
       vehicleType,
       spotId,
@@ -263,7 +263,7 @@ app.post('/api/parking/park', requireAuth, (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/parking/exit', requireAuth, (req: Request, res: Response) => {
+app.post('/api/parking/exit', requireAuth, async (req: Request, res: Response) => {
   try {
     const activeAuth = (req as Request & { authUser?: AuthSession }).authUser;
     const spotId = req.body?.spotId ? String(req.body.spotId).trim().toUpperCase() : undefined;
@@ -275,7 +275,7 @@ app.post('/api/parking/exit', requireAuth, (req: Request, res: Response) => {
         ? Number(req.body.simulatedHours)
         : undefined;
 
-    const result = lotManager.exitVehicle({
+    const result = await lotManager.exitVehicle({
       spotId,
       licensePlate,
       simulatedHours,
@@ -288,11 +288,11 @@ app.post('/api/parking/exit', requireAuth, (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/admin/spots', requireAuth, requireAdmin, (req: Request, res: Response) => {
+app.post('/api/admin/spots', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
     const zonePrefix = String(req.body?.zonePrefix || '').trim().toUpperCase();
     const count = Number(req.body?.count);
-    const created = lotManager.addSpots(zonePrefix, count);
+    const created = await lotManager.addSpots(zonePrefix, count);
     return res.status(201).json({ added: created, spots: lotManager.spots });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unable to add spots.';
@@ -300,10 +300,10 @@ app.post('/api/admin/spots', requireAuth, requireAdmin, (req: Request, res: Resp
   }
 });
 
-app.delete('/api/admin/spots/:spotId', requireAuth, requireAdmin, (req: Request, res: Response) => {
+app.delete('/api/admin/spots/:spotId', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
     const spotId = String(req.params.spotId || '').trim().toUpperCase();
-    lotManager.removeSpot(spotId);
+    await lotManager.removeSpot(spotId);
     return res.json({ message: `Removed spot ${spotId}`, spots: lotManager.spots });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unable to remove spot.';
@@ -315,10 +315,10 @@ app.delete(
   '/api/admin/receipts/:receiptId',
   requireAuth,
   requireAdmin,
-  (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     try {
       const receiptId = String(req.params.receiptId || '').trim();
-      lotManager.deleteReceipt(receiptId);
+      await lotManager.deleteReceipt(receiptId);
       return res.json({ message: `Deleted receipt ${receiptId}`, receipts: lotManager.receipts });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unable to delete receipt.';
@@ -327,9 +327,9 @@ app.delete(
   }
 );
 
-app.delete('/api/admin/receipts', requireAuth, requireAdmin, (_req: Request, res: Response) => {
+app.delete('/api/admin/receipts', requireAuth, requireAdmin, async (_req: Request, res: Response) => {
   try {
-    const removedCount = lotManager.clearReceipts();
+    const removedCount = await lotManager.clearReceipts();
     return res.json({
       message: `Cleared ${removedCount} receipt(s).`,
       receipts: lotManager.receipts
@@ -340,9 +340,9 @@ app.delete('/api/admin/receipts', requireAuth, requireAdmin, (_req: Request, res
   }
 });
 
-app.put('/api/admin/rates', requireAuth, requireAdmin, (req: Request, res: Response) => {
+app.put('/api/admin/rates', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
-    const rates = lotManager.updateRates(req.body || {});
+    const rates = await lotManager.updateRates(req.body || {});
     return res.json({ hourlyRates: rates });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unable to update rates.';
@@ -396,6 +396,7 @@ app.post('/api/admin/users', requireAuth, requireAdmin, async (req: Request, res
 async function startServer() {
   await connectDB();
   await seedDefaultUsers();
+  await lotManager.init();
 
   app.listen(PORT, () => {
     console.log(`Smart Parking server running on http://localhost:${PORT}`);

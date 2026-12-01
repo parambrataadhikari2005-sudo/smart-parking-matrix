@@ -1,5 +1,4 @@
-import fs from 'fs';
-import path from 'path';
+import mongoose, { Schema, Document } from 'mongoose';
 
 export type VehicleType = 'CAR' | 'MOTORCYCLE' | 'SUV' | 'EV' | 'TRUCK';
 export type SpotStatus = 'AVAILABLE' | 'RESERVED' | 'OCCUPIED';
@@ -44,12 +43,85 @@ export interface Receipt {
 
 export type HourlyRates = Record<VehicleType, number>;
 
-interface PersistedData {
-  spots: ParkingSpot[];
-  activeSessions: ActiveSession[];
-  receipts: Receipt[];
-  hourlyRates: HourlyRates;
+interface IParkingSpotDoc extends ParkingSpot, Document {}
+interface IActiveSessionDoc extends ActiveSession, Document {}
+interface IReceiptDoc extends Receipt, Document {}
+interface IRateConfigDoc extends Document {
+  key: string;
+  rates: HourlyRates;
 }
+
+const ParkingSpotSchema = new Schema<IParkingSpotDoc>(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    spotId: { type: String, required: true },
+    zone: { type: String, required: true },
+    type: { type: String, default: 'STANDARD' },
+    status: { type: String, enum: ['AVAILABLE', 'RESERVED', 'OCCUPIED'], default: 'AVAILABLE' },
+    isOccupied: { type: Boolean, default: false },
+    licensePlate: { type: String },
+    vehicleType: { type: String },
+    ownerUsername: { type: String },
+    entryTime: { type: String }
+  },
+  { versionKey: false }
+);
+
+const ActiveSessionSchema = new Schema<IActiveSessionDoc>(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    licensePlate: { type: String, required: true, unique: true },
+    vehicleType: { type: String, required: true },
+    spotId: { type: String, required: true },
+    ownerUsername: { type: String, required: true },
+    entryTime: { type: String, required: true }
+  },
+  { versionKey: false }
+);
+
+const ReceiptSchema = new Schema<IReceiptDoc>(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    licensePlate: { type: String, required: true },
+    vehicleType: { type: String, required: true },
+    spotId: { type: String, required: true },
+    ownerUsername: { type: String, required: true },
+    checkedOutBy: { type: String, required: true },
+    entryTime: { type: String, required: true },
+    exitTime: { type: String, required: true },
+    hoursBilled: { type: Number, required: true },
+    fee: { type: Number, required: true },
+    amount: { type: Number, required: true },
+    duration: { type: String, required: true },
+    breakdown: { type: String, required: true }
+  },
+  { versionKey: false }
+);
+
+const RateConfigSchema = new Schema<IRateConfigDoc>(
+  {
+    key: { type: String, required: true, unique: true },
+    rates: {
+      CAR: { type: Number, required: true, default: 20 },
+      MOTORCYCLE: { type: Number, required: true, default: 10 },
+      SUV: { type: Number, required: true, default: 30 },
+      EV: { type: Number, required: true, default: 15 },
+      TRUCK: { type: Number, required: true, default: 100 }
+    }
+  },
+  { versionKey: false }
+);
+
+const ParkingSpotModel =
+  mongoose.models.ParkingSpot || mongoose.model<IParkingSpotDoc>('ParkingSpot', ParkingSpotSchema);
+const ActiveSessionModel =
+  mongoose.models.ActiveSession ||
+  mongoose.model<IActiveSessionDoc>('ActiveSession', ActiveSessionSchema);
+const ReceiptModel =
+  mongoose.models.Receipt || mongoose.model<IReceiptDoc>('Receipt', ReceiptSchema);
+const RateConfigModel =
+  mongoose.models.RateConfig ||
+  mongoose.model<IRateConfigDoc>('RateConfig', RateConfigSchema);
 
 export class ParkingLotManager {
   public spots: ParkingSpot[] = [];
@@ -65,15 +137,6 @@ export class ParkingLotManager {
 
   public readonly maxSpotsPerZone = 10;
   public readonly truckExtraHourRate = 30;
-  private readonly stateFilePath: string;
-
-  constructor(customStateFilePath?: string) {
-    this.stateFilePath =
-      customStateFilePath ||
-      path.resolve(__dirname, '../../data/parking-state.json');
-
-    this.loadFromDisk();
-  }
 
   private createDefaultSpots(): ParkingSpot[] {
     const defaults: ParkingSpot[] = [];
@@ -91,81 +154,124 @@ export class ParkingLotManager {
     return defaults;
   }
 
-  private saveToDisk(): void {
-    try {
-      const dir = path.dirname(this.stateFilePath);
-      fs.mkdirSync(dir, { recursive: true });
-      const payload: PersistedData = {
-        spots: this.spots,
-        activeSessions: this.activeSessions,
-        receipts: this.receipts,
-        hourlyRates: this.hourlyRates
-      };
-      fs.writeFileSync(this.stateFilePath, JSON.stringify(payload, null, 2), 'utf8');
-    } catch (err) {
-      console.error('Failed to persist parking state:', err);
+  public async init(): Promise<void> {
+    if (mongoose.connection.readyState !== 1) {
+      throw new Error('MongoDB must be connected before initializing ParkingLotManager.');
     }
-  }
 
-  private loadFromDisk(): void {
-    try {
-      if (!fs.existsSync(this.stateFilePath)) {
-        this.spots = this.createDefaultSpots();
-        this.activeSessions = [];
-        this.receipts = [];
-        this.saveToDisk();
-        return;
+    // 1. Load or seed default spots if parkingspots collection is completely empty
+    const existingSpots = await ParkingSpotModel.find({}).lean<ParkingSpot[]>();
+    if (existingSpots.length === 0) {
+      const defaults = this.createDefaultSpots();
+      await ParkingSpotModel.insertMany(defaults);
+      this.spots = defaults;
+    } else {
+      this.spots = existingSpots.map((s) => {
+        const cleanId = String(s.id || s.spotId).toUpperCase();
+        return {
+          id: cleanId,
+          spotId: cleanId,
+          zone: String(s.zone || cleanId[0]).toUpperCase(),
+          type: (s.type as VehicleType | 'STANDARD') || 'STANDARD',
+          status: (s.status as SpotStatus) || 'AVAILABLE',
+          isOccupied: Boolean(s.isOccupied),
+          ...(s.licensePlate ? { licensePlate: s.licensePlate } : {}),
+          ...(s.vehicleType ? { vehicleType: s.vehicleType } : {}),
+          ...(s.ownerUsername ? { ownerUsername: s.ownerUsername } : {}),
+          ...(s.entryTime ? { entryTime: s.entryTime } : {})
+        };
+      });
+    }
+
+    // 2. Load active sessions from MongoDB
+    const dbSessions = await ActiveSessionModel.find({}).lean<ActiveSession[]>();
+    this.activeSessions = dbSessions.map((ses) => ({
+      id: ses.id,
+      licensePlate: String(ses.licensePlate).toUpperCase(),
+      vehicleType: ses.vehicleType,
+      spotId: String(ses.spotId).toUpperCase(),
+      ownerUsername: ses.ownerUsername,
+      entryTime: ses.entryTime
+    }));
+
+    // 3. Reconcile spot occupancy against activeSessions in MongoDB
+    const sessionBySpot = new Map(this.activeSessions.map((ses) => [ses.spotId, ses]));
+    for (const spot of this.spots) {
+      const active = sessionBySpot.get(spot.id);
+      if (active) {
+        spot.status = 'OCCUPIED';
+        spot.isOccupied = true;
+        spot.licensePlate = active.licensePlate;
+        spot.vehicleType = active.vehicleType;
+        spot.ownerUsername = active.ownerUsername;
+        spot.entryTime = active.entryTime;
+
+        await ParkingSpotModel.updateOne(
+          { id: spot.id },
+          {
+            $set: {
+              status: 'OCCUPIED',
+              isOccupied: true,
+              licensePlate: active.licensePlate,
+              vehicleType: active.vehicleType,
+              ownerUsername: active.ownerUsername,
+              entryTime: active.entryTime
+            }
+          }
+        );
+      } else {
+        spot.status = 'AVAILABLE';
+        spot.isOccupied = false;
+        delete spot.licensePlate;
+        delete spot.vehicleType;
+        delete spot.ownerUsername;
+        delete spot.entryTime;
+
+        await ParkingSpotModel.updateOne(
+          { id: spot.id },
+          {
+            $set: { status: 'AVAILABLE', isOccupied: false },
+            $unset: {
+              licensePlate: '',
+              vehicleType: '',
+              ownerUsername: '',
+              entryTime: ''
+            }
+          }
+        );
       }
+    }
 
-      const raw = fs.readFileSync(this.stateFilePath, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<PersistedData>;
+    // 4. Load receipts (newest first)
+    const dbReceipts = await ReceiptModel.find({}).sort({ exitTime: -1 }).lean<Receipt[]>();
+    this.receipts = dbReceipts.map((r) => ({
+      id: r.id,
+      licensePlate: r.licensePlate,
+      vehicleType: r.vehicleType,
+      spotId: r.spotId,
+      ownerUsername: r.ownerUsername,
+      checkedOutBy: r.checkedOutBy,
+      entryTime: r.entryTime,
+      exitTime: r.exitTime,
+      hoursBilled: Number(r.hoursBilled),
+      fee: Number(r.fee),
+      amount: Number(r.amount ?? r.fee),
+      duration: r.duration,
+      breakdown: r.breakdown
+    }));
 
-      this.spots =
-        Array.isArray(parsed.spots) && parsed.spots.length > 0
-          ? parsed.spots.map((s) => ({
-              ...s,
-              id: String(s.id || s.spotId).toUpperCase(),
-              spotId: String(s.spotId || s.id).toUpperCase(),
-              zone: String(s.zone || String(s.id || s.spotId)[0]).toUpperCase()
-            }))
-          : this.createDefaultSpots();
-
-      this.activeSessions = Array.isArray(parsed.activeSessions) ? parsed.activeSessions : [];
-      this.receipts = Array.isArray(parsed.receipts) ? parsed.receipts : [];
+    // 5. Load or initialize rates
+    const rateDoc = await RateConfigModel.findOne({ key: 'default' }).lean<IRateConfigDoc>();
+    if (!rateDoc) {
+      await RateConfigModel.create({ key: 'default', rates: this.hourlyRates });
+    } else {
       this.hourlyRates = {
-        CAR: Number(parsed.hourlyRates?.CAR ?? 20),
-        MOTORCYCLE: Number(parsed.hourlyRates?.MOTORCYCLE ?? 10),
-        SUV: Number(parsed.hourlyRates?.SUV ?? 30),
-        EV: Number(parsed.hourlyRates?.EV ?? 15),
-        TRUCK: Number(parsed.hourlyRates?.TRUCK ?? 100)
+        CAR: Number(rateDoc.rates?.CAR ?? 20),
+        MOTORCYCLE: Number(rateDoc.rates?.MOTORCYCLE ?? 10),
+        SUV: Number(rateDoc.rates?.SUV ?? 30),
+        EV: Number(rateDoc.rates?.EV ?? 15),
+        TRUCK: Number(rateDoc.rates?.TRUCK ?? 100)
       };
-
-      // Sync spot occupancy with activeSessions so they never drift
-      const sessionBySpot = new Map(this.activeSessions.map((ses) => [ses.spotId, ses]));
-      for (const spot of this.spots) {
-        const active = sessionBySpot.get(spot.id);
-        if (active) {
-          spot.status = 'OCCUPIED';
-          spot.isOccupied = true;
-          spot.licensePlate = active.licensePlate;
-          spot.vehicleType = active.vehicleType;
-          spot.ownerUsername = active.ownerUsername;
-          spot.entryTime = active.entryTime;
-        } else {
-          spot.status = 'AVAILABLE';
-          spot.isOccupied = false;
-          delete spot.licensePlate;
-          delete spot.vehicleType;
-          delete spot.ownerUsername;
-          delete spot.entryTime;
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load parking state, initializing defaults:', err);
-      this.spots = this.createDefaultSpots();
-      this.activeSessions = [];
-      this.receipts = [];
-      this.saveToDisk();
     }
   }
 
@@ -177,7 +283,7 @@ export class ParkingLotManager {
     return clean;
   }
 
-  public addSpots(zonePrefix: string, count: number): ParkingSpot[] {
+  public async addSpots(zonePrefix: string, count: number): Promise<ParkingSpot[]> {
     const zone = this.normalizeZone(zonePrefix);
     const numCount = Number(count);
     if (!Number.isInteger(numCount) || numCount < 1) {
@@ -218,11 +324,13 @@ export class ParkingLotManager {
       created.push(spot);
     }
 
-    this.saveToDisk();
+    if (created.length > 0) {
+      await ParkingSpotModel.insertMany(created);
+    }
     return created;
   }
 
-  public removeSpot(spotId: string): void {
+  public async removeSpot(spotId: string): Promise<void> {
     const targetId = String(spotId || '').trim().toUpperCase();
     const idx = this.spots.findIndex((s) => s.id === targetId);
     if (idx === -1) {
@@ -232,10 +340,10 @@ export class ParkingLotManager {
       throw new Error(`Cannot remove occupied or reserved spot ${targetId}.`);
     }
     this.spots.splice(idx, 1);
-    this.saveToDisk();
+    await ParkingSpotModel.deleteOne({ id: targetId });
   }
 
-  public deleteReceipt(receiptId: string): void {
+  public async deleteReceipt(receiptId: string): Promise<void> {
     const targetId = String(receiptId || '').trim();
     if (!targetId) {
       throw new Error('Receipt ID is required.');
@@ -245,17 +353,17 @@ export class ParkingLotManager {
       throw new Error(`Receipt ${targetId} not found.`);
     }
     this.receipts.splice(idx, 1);
-    this.saveToDisk();
+    await ReceiptModel.deleteOne({ id: targetId });
   }
 
-  public clearReceipts(): number {
+  public async clearReceipts(): Promise<number> {
     const count = this.receipts.length;
     this.receipts = [];
-    this.saveToDisk();
+    await ReceiptModel.deleteMany({});
     return count;
   }
 
-  public updateRates(partialRates: Partial<Record<string, unknown>>): HourlyRates {
+  public async updateRates(partialRates: Partial<Record<string, unknown>>): Promise<HourlyRates> {
     const keys: VehicleType[] = ['CAR', 'MOTORCYCLE', 'SUV', 'EV', 'TRUCK'];
     for (const key of keys) {
       const rawVal = partialRates[key] ?? partialRates[key.toLowerCase()];
@@ -267,16 +375,21 @@ export class ParkingLotManager {
         this.hourlyRates[key] = numeric;
       }
     }
-    this.saveToDisk();
+
+    await RateConfigModel.updateOne(
+      { key: 'default' },
+      { $set: { key: 'default', rates: this.hourlyRates } },
+      { upsert: true }
+    );
     return this.hourlyRates;
   }
 
-  public parkVehicle(params: {
+  public async parkVehicle(params: {
     licensePlate: string;
     vehicleType?: string;
     spotId?: string;
     ownerUsername?: string;
-  }): { session: ActiveSession; spot: ParkingSpot } {
+  }): Promise<{ session: ActiveSession; spot: ParkingSpot }> {
     const plate = String(params.licensePlate || '').trim().toUpperCase();
     if (!plate) {
       throw new Error('License plate is required.');
@@ -327,8 +440,22 @@ export class ParkingLotManager {
       entryTime: nowIso
     };
 
+    await ActiveSessionModel.create(session);
+    await ParkingSpotModel.updateOne(
+      { id: spot.id },
+      {
+        $set: {
+          status: 'OCCUPIED',
+          isOccupied: true,
+          licensePlate: plate,
+          vehicleType,
+          ownerUsername,
+          entryTime: nowIso
+        }
+      }
+    );
+
     this.activeSessions.push(session);
-    this.saveToDisk();
     return { session, spot };
   }
 
@@ -376,12 +503,12 @@ export class ParkingLotManager {
     };
   }
 
-  public exitVehicle(params: {
+  public async exitVehicle(params: {
     spotId?: string;
     licensePlate?: string;
     simulatedHours?: number;
     checkedOutBy?: string;
-  }): { receipt: Receipt } {
+  }): Promise<{ receipt: Receipt }> {
     const targetSpotId = String(params.spotId || '').trim().toUpperCase();
     const targetPlate = String(params.licensePlate || '').trim().toUpperCase();
 
@@ -430,8 +557,22 @@ export class ParkingLotManager {
       breakdown: calc.breakdown
     };
 
+    await ActiveSessionModel.deleteOne({ id: session.id });
+    await ParkingSpotModel.updateOne(
+      { id: session.spotId },
+      {
+        $set: { status: 'AVAILABLE', isOccupied: false },
+        $unset: {
+          licensePlate: '',
+          vehicleType: '',
+          ownerUsername: '',
+          entryTime: ''
+        }
+      }
+    );
+    await ReceiptModel.create(receipt);
+
     this.receipts.unshift(receipt);
-    this.saveToDisk();
     return { receipt };
   }
 
