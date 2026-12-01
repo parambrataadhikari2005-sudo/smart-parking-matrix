@@ -8,9 +8,7 @@
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "dotenv": "^18.0.10",
-    "express": "^4.19.2",
-    "mongoose": "^9.13.1"
+    "express": "^4.19.2"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
