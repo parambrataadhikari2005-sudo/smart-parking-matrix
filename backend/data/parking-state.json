@@ -57,16 +57,146 @@
       "isOccupied": false
     },
     {
-      "id": "A8",
-      "spotId": "A8",
-      "zone": "A",
+      "id": "B1",
+      "spotId": "B1",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "B2",
+      "spotId": "B2",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "B3",
+      "spotId": "B3",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "OCCUPIED",
+      "isOccupied": true,
+      "licensePlate": "WB24AB1234",
+      "vehicleType": "MOTORCYCLE",
+      "ownerUsername": "sarmistha",
+      "entryTime": "2026-12-01T03:16:33.250Z"
+    },
+    {
+      "id": "B4",
+      "spotId": "B4",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "B5",
+      "spotId": "B5",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "B6",
+      "spotId": "B6",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "B7",
+      "spotId": "B7",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "B8",
+      "spotId": "B8",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "B9",
+      "spotId": "B9",
+      "zone": "B",
+      "type": "STANDARD",
+      "status": "AVAILABLE",
+      "isOccupied": false
+    },
+    {
+      "id": "B10",
+      "spotId": "B10",
+      "zone": "B",
       "type": "STANDARD",
       "status": "AVAILABLE",
       "isOccupied": false
     }
   ],
-  "activeSessions": [],
+  "activeSessions": [
+    {
+      "id": "SES-1796094993250-PPVZ",
+      "licensePlate": "WB24AB1234",
+      "vehicleType": "MOTORCYCLE",
+      "spotId": "B3",
+      "ownerUsername": "sarmistha",
+      "entryTime": "2026-12-01T03:16:33.250Z"
+    }
+  ],
   "receipts": [
+    {
+      "id": "RCP-1796094905677-FNUF",
+      "licensePlate": "WB24ZY9876",
+      "vehicleType": "SUV",
+      "spotId": "A4",
+      "ownerUsername": "sarmistha",
+      "checkedOutBy": "sarmistha",
+      "entryTime": "2026-12-01T03:14:53.277Z",
+      "exitTime": "2026-12-01T03:15:05.676Z",
+      "hoursBilled": 1,
+      "fee": 60,
+      "amount": 60,
+      "duration": "1 hr(s)",
+      "breakdown": "1 hr(s) @ 60/hr"
+    },
+    {
+      "id": "RCP-1796094678364-YEA4",
+      "licensePlate": "WB900060",
+      "vehicleType": "CAR",
+      "spotId": "A1",
+      "ownerUsername": "pravat",
+      "checkedOutBy": "pravat",
+      "entryTime": "2026-12-01T03:10:22.399Z",
+      "exitTime": "2026-12-01T03:11:18.364Z",
+      "hoursBilled": 1,
+      "fee": 40,
+      "amount": 40,
+      "duration": "1 hr(s)",
+      "breakdown": "1 hr(s) @ 40/hr"
+    },
+    {
+      "id": "RCP-1796094302297-N6I0",
+      "licensePlate": "WB900060",
+      "vehicleType": "CAR",
+      "spotId": "A1",
+      "ownerUsername": "admin",
+      "checkedOutBy": "admin",
+      "entryTime": "2026-12-01T03:04:57.889Z",
+      "exitTime": "2026-12-01T03:05:02.296Z",
+      "hoursBilled": 1,
+      "fee": 40,
+      "amount": 40,
+      "duration": "1 hr(s)",
+      "breakdown": "1 hr(s) @ 40/hr"
+    },
     {
       "id": "RCP-1796068234085-CVZT",
       "licensePlate": "WB900060",
