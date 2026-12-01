@@ -77,12 +77,8 @@
       "spotId": "B3",
       "zone": "B",
       "type": "STANDARD",
-      "status": "OCCUPIED",
-      "isOccupied": true,
-      "licensePlate": "WB24AB1234",
-      "vehicleType": "MOTORCYCLE",
-      "ownerUsername": "sarmistha",
-      "entryTime": "2026-12-01T03:16:33.250Z"
+      "status": "AVAILABLE",
+      "isOccupied": false
     },
     {
       "id": "B4",
@@ -141,16 +137,7 @@
       "isOccupied": false
     }
   ],
-  "activeSessions": [
-    {
-      "id": "SES-1796094993250-PPVZ",
-      "licensePlate": "WB24AB1234",
-      "vehicleType": "MOTORCYCLE",
-      "spotId": "B3",
-      "ownerUsername": "sarmistha",
-      "entryTime": "2026-12-01T03:16:33.250Z"
-    }
-  ],
+  "activeSessions": [],
   "receipts": [
     {
       "id": "RCP-1796094905677-FNUF",
