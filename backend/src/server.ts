@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { connectDB } from './db';
 import { SessionModel } from './models/SessionModel';
+import { UserModel, IUserDocument } from './models/UserModel';
 import { ParkingLotManager } from './services/ParkingLotManager';
 
 const app = express();
@@ -39,17 +40,6 @@ app.get('/', (_req: Request, res: Response) => {
 
 const lotManager = new ParkingLotManager();
 
-interface UserRecord {
-  id?: string;
-  username: string;
-  password?: string;
-  salt?: string;
-  passwordHash?: string;
-  fullName: string;
-  role: 'CUSTOMER' | 'ADMIN';
-  createdAt?: string;
-}
-
 interface AuthSession {
   username: string;
   role: 'CUSTOMER' | 'ADMIN';
@@ -61,66 +51,61 @@ function createSaltedHash(plainPassword: string): { salt: string; passwordHash: 
   return { salt, passwordHash };
 }
 
-function verifyUserPassword(user: UserRecord, plainPassword: string): boolean {
-  if (user.passwordHash && user.salt) {
-    const derived = crypto.scryptSync(plainPassword, user.salt, 64);
-    const stored = Buffer.from(user.passwordHash, 'hex');
-    if (derived.length !== stored.length) return false;
-    return crypto.timingSafeEqual(derived, stored);
-  }
-  return typeof user.password === 'string' && user.password === plainPassword;
+function verifyStoredPassword(
+  user: Pick<IUserDocument, 'salt' | 'passwordHash'>,
+  plainPassword: string
+): boolean {
+  if (!user.salt || !user.passwordHash) return false;
+  const derived = crypto.scryptSync(plainPassword, user.salt, 64);
+  const stored = Buffer.from(user.passwordHash, 'hex');
+  if (derived.length !== stored.length) return false;
+  return crypto.timingSafeEqual(derived, stored);
 }
 
-const usersFilePath = path.resolve(__dirname, '../data/users.json');
-
-function loadUsers(): UserRecord[] {
-  const adminCreds = createSaltedHash('admin123');
-  const paramCreds = createSaltedHash('password123');
-
-  const defaults: UserRecord[] = [
+async function seedDefaultUsers(): Promise<void> {
+  const defaults: Array<{
+    id: string;
+    username: string;
+    password: string;
+    fullName: string;
+    role: 'CUSTOMER' | 'ADMIN';
+  }> = [
     {
       id: 'USR-ADMIN',
       username: 'admin',
+      password: 'admin123',
       fullName: 'System Administrator',
-      role: 'ADMIN',
-      ...adminCreds,
-      createdAt: new Date().toISOString()
+      role: 'ADMIN'
     },
     {
       id: 'USR-PARAM',
       username: 'param',
+      password: 'password123',
       fullName: 'Parambrata Adhikari',
-      role: 'CUSTOMER',
-      ...paramCreds,
-      createdAt: new Date().toISOString()
+      role: 'CUSTOMER'
     }
   ];
 
-  try {
-    if (!fs.existsSync(usersFilePath)) {
-      fs.mkdirSync(path.dirname(usersFilePath), { recursive: true });
-      fs.writeFileSync(usersFilePath, JSON.stringify(defaults, null, 2), 'utf8');
-      return defaults;
+  for (const item of defaults) {
+    const exists = await UserModel.findOne({ username: item.username }).lean();
+    if (!exists) {
+      const { salt, passwordHash } = createSaltedHash(item.password);
+      await UserModel.create({
+        id: item.id,
+        username: item.username,
+        fullName: item.fullName,
+        role: item.role,
+        salt,
+        passwordHash
+      });
     }
-    const parsed = JSON.parse(fs.readFileSync(usersFilePath, 'utf8'));
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : defaults;
-  } catch {
-    return defaults;
   }
 }
 
-function saveUsers(list: UserRecord[]): void {
-  try {
-    fs.mkdirSync(path.dirname(usersFilePath), { recursive: true });
-    fs.writeFileSync(usersFilePath, JSON.stringify(list, null, 2), 'utf8');
-  } catch (err) {
-    console.error('Failed to save users:', err);
-  }
-}
-
-const users: UserRecord[] = loadUsers();
-
-async function createPersistedSession(user: UserRecord, ttlDays = 7): Promise<string> {
+async function createPersistedSession(
+  user: Pick<IUserDocument, 'id' | 'username'>,
+  ttlDays = 7
+): Promise<string> {
   const token = `tok_${Date.now()}_${crypto.randomBytes(12).toString('hex')}`;
   const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
 
@@ -144,9 +129,10 @@ async function getAuthSession(req: Request): Promise<AuthSession | undefined> {
 
   if (!session) return undefined;
 
-  const foundUser = users.find(
-    (u) => u.id === session.userId || u.username === session.userId
-  );
+  const foundUser = await UserModel.findOne({
+    $or: [{ id: session.userId }, { username: session.userId }]
+  }).lean();
+
   if (!foundUser) return undefined;
 
   return {
@@ -186,21 +172,20 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     if (!username || !password) {
       return res.status(400).json({ error: 'Username and password are required.' });
     }
-    if (users.some((u) => u.username === username)) {
+
+    const existing = await UserModel.findOne({ username }).lean();
+    if (existing) {
       return res.status(409).json({ error: 'Username already exists.' });
     }
 
     const creds = createSaltedHash(password);
-    const newUser: UserRecord = {
+    const newUser = await UserModel.create({
       id: `USR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
       username,
       fullName,
       role: 'CUSTOMER',
-      ...creds,
-      createdAt: new Date().toISOString()
-    };
-    users.push(newUser);
-    saveUsers(users);
+      ...creds
+    });
 
     const token = await createPersistedSession(newUser);
 
@@ -220,8 +205,8 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     const password = String(req.body?.password || '');
     const requestedRole = String(req.body?.role || 'CUSTOMER').trim().toUpperCase();
 
-    const found = users.find((u) => u.username === username);
-    if (!found || !verifyUserPassword(found, password)) {
+    const found = await UserModel.findOne({ username }).lean();
+    if (!found || !verifyStoredPassword(found, password)) {
       return res.status(401).json({ error: 'Invalid username or password.' });
     }
     if (requestedRole === 'ADMIN' && found.role !== 'ADMIN') {
@@ -282,7 +267,9 @@ app.post('/api/parking/exit', requireAuth, (req: Request, res: Response) => {
   try {
     const activeAuth = (req as Request & { authUser?: AuthSession }).authUser;
     const spotId = req.body?.spotId ? String(req.body.spotId).trim().toUpperCase() : undefined;
-    const licensePlate = req.body?.licensePlate ? String(req.body.licensePlate).trim().toUpperCase() : undefined;
+    const licensePlate = req.body?.licensePlate
+      ? String(req.body.licensePlate).trim().toUpperCase()
+      : undefined;
     const simulatedHours =
       req.body?.simulatedHours !== undefined && req.body?.simulatedHours !== ''
         ? Number(req.body.simulatedHours)
@@ -324,21 +311,29 @@ app.delete('/api/admin/spots/:spotId', requireAuth, requireAdmin, (req: Request,
   }
 });
 
-app.delete('/api/admin/receipts/:receiptId', requireAuth, requireAdmin, (req: Request, res: Response) => {
-  try {
-    const receiptId = String(req.params.receiptId || '').trim();
-    lotManager.deleteReceipt(receiptId);
-    return res.json({ message: `Deleted receipt ${receiptId}`, receipts: lotManager.receipts });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unable to delete receipt.';
-    return res.status(400).json({ error: message });
+app.delete(
+  '/api/admin/receipts/:receiptId',
+  requireAuth,
+  requireAdmin,
+  (req: Request, res: Response) => {
+    try {
+      const receiptId = String(req.params.receiptId || '').trim();
+      lotManager.deleteReceipt(receiptId);
+      return res.json({ message: `Deleted receipt ${receiptId}`, receipts: lotManager.receipts });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to delete receipt.';
+      return res.status(400).json({ error: message });
+    }
   }
-});
+);
 
 app.delete('/api/admin/receipts', requireAuth, requireAdmin, (_req: Request, res: Response) => {
   try {
     const removedCount = lotManager.clearReceipts();
-    return res.json({ message: `Cleared ${removedCount} receipt(s).`, receipts: lotManager.receipts });
+    return res.json({
+      message: `Cleared ${removedCount} receipt(s).`,
+      receipts: lotManager.receipts
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unable to clear receipts.';
     return res.status(400).json({ error: message });
@@ -355,48 +350,52 @@ app.put('/api/admin/rates', requireAuth, requireAdmin, (req: Request, res: Respo
   }
 });
 
-app.post('/api/admin/users', requireAuth, requireAdmin, (req: Request, res: Response) => {
-  const username = String(req.body?.username || '').trim().toLowerCase();
-  const password = String(req.body?.password || '');
-  const fullName = String(req.body?.fullName || '').trim() || username;
-  const roleInput = String(req.body?.role || 'ADMIN').trim().toUpperCase();
-  const role: 'CUSTOMER' | 'ADMIN' = roleInput === 'CUSTOMER' ? 'CUSTOMER' : 'ADMIN';
+app.post('/api/admin/users', requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const fullName = String(req.body?.fullName || '').trim() || username;
+    const roleInput = String(req.body?.role || 'ADMIN').trim().toUpperCase();
+    const role: 'CUSTOMER' | 'ADMIN' = roleInput === 'CUSTOMER' ? 'CUSTOMER' : 'ADMIN';
 
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username and password are required.' });
-  }
-  if (password.length < 6) {
-    return res.status(400).json({ error: 'Password must be at least 6 characters.' });
-  }
-  if (users.some((u) => u.username === username)) {
-    return res.status(409).json({ error: 'Username already exists.' });
-  }
-
-  const creds = createSaltedHash(password);
-  const newUser: UserRecord = {
-    id: `USR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
-    username,
-    fullName,
-    role,
-    ...creds,
-    createdAt: new Date().toISOString()
-  };
-
-  users.push(newUser);
-  saveUsers(users);
-
-  return res.status(201).json({
-    user: {
-      id: newUser.id,
-      username: newUser.username,
-      fullName: newUser.fullName,
-      role: newUser.role
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password are required.' });
     }
-  });
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+
+    const existing = await UserModel.findOne({ username }).lean();
+    if (existing) {
+      return res.status(409).json({ error: 'Username already exists.' });
+    }
+
+    const creds = createSaltedHash(password);
+    const newUser = await UserModel.create({
+      id: `USR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+      username,
+      fullName,
+      role,
+      ...creds
+    });
+
+    return res.status(201).json({
+      user: {
+        id: newUser.id,
+        username: newUser.username,
+        fullName: newUser.fullName,
+        role: newUser.role
+      }
+    });
+  } catch (err) {
+    console.error('Create admin user error:', err);
+    return res.status(500).json({ error: 'Unable to create user.' });
+  }
 });
 
 async function startServer() {
   await connectDB();
+  await seedDefaultUsers();
 
   app.listen(PORT, () => {
     console.log(`Smart Parking server running on http://localhost:${PORT}`);
