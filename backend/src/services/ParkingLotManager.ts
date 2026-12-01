@@ -107,10 +107,10 @@ const RateConfigSchema = new Schema<IRateConfigDoc>(
   {
     key: { type: String, required: true, unique: true },
     rates: {
-      CAR: { type: Number, required: true, default: 20 },
-      MOTORCYCLE: { type: Number, required: true, default: 10 },
-      SUV: { type: Number, required: true, default: 30 },
-      EV: { type: Number, required: true, default: 15 },
+      CAR: { type: Number, required: true, default: 40 },
+      MOTORCYCLE: { type: Number, required: true, default: 20 },
+      SUV: { type: Number, required: true, default: 60 },
+      EV: { type: Number, required: true, default: 30 },
       TRUCK: { type: Number, required: true, default: 100 }
     }
   },
@@ -133,10 +133,10 @@ export class ParkingLotManager {
   public activeSessions: ActiveSession[] = [];
   public receipts: Receipt[] = [];
   public hourlyRates: HourlyRates = {
-    CAR: 20,
-    MOTORCYCLE: 10,
-    SUV: 30,
-    EV: 15,
+    CAR: 40,
+    MOTORCYCLE: 20,
+    SUV: 60,
+    EV: 30,
     TRUCK: 100
   };
 
@@ -271,10 +271,10 @@ export class ParkingLotManager {
       await RateConfigModel.create({ key: 'default', rates: this.hourlyRates });
     } else {
       this.hourlyRates = {
-        CAR: Number(rateDoc.rates?.CAR ?? 20),
-        MOTORCYCLE: Number(rateDoc.rates?.MOTORCYCLE ?? 10),
-        SUV: Number(rateDoc.rates?.SUV ?? 30),
-        EV: Number(rateDoc.rates?.EV ?? 15),
+        CAR: Number(rateDoc.rates?.CAR ?? 40),
+        MOTORCYCLE: Number(rateDoc.rates?.MOTORCYCLE ?? 20),
+        SUV: Number(rateDoc.rates?.SUV ?? 60),
+        EV: Number(rateDoc.rates?.EV ?? 30),
         TRUCK: Number(rateDoc.rates?.TRUCK ?? 100)
       };
     }
@@ -499,7 +499,7 @@ export class ParkingLotManager {
       };
     }
 
-    const rate = Number(this.hourlyRates[vehicleType] ?? 20);
+    const rate = Number(this.hourlyRates[vehicleType] ?? 40);
     const fee = Number((hoursBilled * rate).toFixed(2));
     return {
       hoursBilled,
