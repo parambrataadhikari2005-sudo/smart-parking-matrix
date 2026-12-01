@@ -1100,6 +1100,9 @@
         }
       }
 
+      const currentUsername = String(currentUser?.username || '').trim().toLowerCase();
+      const isAdmin = currentUser?.role === 'ADMIN';
+
       const sessionsBox = document.getElementById('active-sessions-list');
       if (!activeSessions.length) {
         sessionsBox.innerHTML = '<div class="text-slate-500">No active parked vehicles.</div>';
@@ -1109,10 +1112,22 @@
           const spot = item.spotId || item.spot || '';
           const spotLabel = spot || '-';
           const owner = item.ownerUsername || item.username || '';
+          const isOwner = Boolean(currentUsername) && Boolean(owner) && owner.trim().toLowerCase() === currentUsername;
+          const canCheckout = isAdmin || isOwner;
           const startMs = getSessionStartMs(item);
           const durationBadge = startMs
             ? `<span data-entry-ms="${startMs}" class="text-emerald-300 font-mono">Elapsed: ${formatDurationMs(Date.now() - startMs)}</span>`
             : `<span class="text-slate-500">Timer starts on checkout</span>`;
+
+          const actionHtml = canCheckout
+            ? `<button
+                type="button"
+                onclick="checkoutVehicle('${spot}', '${plate}')"
+                class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-semibold transition cursor-pointer shrink-0"
+              >
+                Checkout &amp; Pay
+              </button>`
+            : `<span class="text-[11px] text-slate-500 italic shrink-0">${owner ? `Owned by @${owner}` : 'Restricted'}</span>`;
 
           return `
             <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800/80">
@@ -1124,19 +1139,12 @@
                   ${durationBadge}
                 </div>
               </div>
-              <button
-                type="button"
-                onclick="checkoutVehicle('${spot}', '${plate}')"
-                class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-semibold transition cursor-pointer shrink-0"
-              >
-                Checkout &amp; Pay
-              </button>
+              ${actionHtml}
             </div>
           `;
         }).join('');
       }
 
-      const isAdmin = currentUser?.role === 'ADMIN';
       const clearBtn = document.getElementById('admin-clear-receipts-btn');
       if (clearBtn) {
         clearBtn.classList.toggle('hidden', !isAdmin || !receipts.length);

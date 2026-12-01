@@ -275,16 +275,29 @@ app.post('/api/parking/exit', requireAuth, async (req: Request, res: Response) =
         ? Number(req.body.simulatedHours)
         : undefined;
 
-    const result = await lotManager.exitVehicle({
-      spotId,
-      licensePlate,
-      simulatedHours,
-      checkedOutBy: activeAuth?.username
-    });
+    const result = await lotManager.exitVehicle(
+      {
+        spotId,
+        licensePlate,
+        simulatedHours,
+        checkedOutBy: activeAuth?.username
+      },
+      {
+        username: activeAuth?.username,
+        role: activeAuth?.role
+      }
+    );
     return res.json(result);
   } catch (err: unknown) {
+    const statusCode =
+      typeof err === 'object' &&
+      err !== null &&
+      'statusCode' in err &&
+      typeof (err as { statusCode?: unknown }).statusCode === 'number'
+        ? (err as { statusCode: number }).statusCode
+        : 400;
     const message = err instanceof Error ? err.message : 'Unable to checkout vehicle.';
-    return res.status(400).json({ error: message });
+    return res.status(statusCode).json({ error: message });
   }
 });
 

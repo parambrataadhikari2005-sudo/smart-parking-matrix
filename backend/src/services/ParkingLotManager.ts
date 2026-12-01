@@ -3,6 +3,11 @@ import mongoose, { Schema, Document } from 'mongoose';
 export type VehicleType = 'CAR' | 'MOTORCYCLE' | 'SUV' | 'EV' | 'TRUCK';
 export type SpotStatus = 'AVAILABLE' | 'RESERVED' | 'OCCUPIED';
 
+export interface CheckoutActor {
+  username?: string;
+  role?: 'CUSTOMER' | 'ADMIN' | string;
+}
+
 export interface ParkingSpot {
   id: string;
   spotId: string;
@@ -503,12 +508,15 @@ export class ParkingLotManager {
     };
   }
 
-  public async exitVehicle(params: {
-    spotId?: string;
-    licensePlate?: string;
-    simulatedHours?: number;
-    checkedOutBy?: string;
-  }): Promise<{ receipt: Receipt }> {
+  public async exitVehicle(
+    params: {
+      spotId?: string;
+      licensePlate?: string;
+      simulatedHours?: number;
+      checkedOutBy?: string;
+    },
+    actor?: CheckoutActor
+  ): Promise<{ receipt: Receipt }> {
     const targetSpotId = String(params.spotId || '').trim().toUpperCase();
     const targetPlate = String(params.licensePlate || '').trim().toUpperCase();
 
@@ -520,6 +528,21 @@ export class ParkingLotManager {
 
     if (sessionIndex === -1) {
       throw new Error('Active parking session not found for checkout.');
+    }
+
+    const targetSession = this.activeSessions[sessionIndex];
+    const actorUsername = String(actor?.username || params.checkedOutBy || '').trim().toLowerCase();
+    const actorRole = String(actor?.role || '').trim().toUpperCase();
+    const isAdmin = actorRole === 'ADMIN';
+    const isOwner =
+      Boolean(actorUsername) &&
+      Boolean(targetSession.ownerUsername) &&
+      targetSession.ownerUsername.trim().toLowerCase() === actorUsername;
+
+    if (!isAdmin && !isOwner) {
+      const err: any = new Error('Forbidden: You can only check out your own parked vehicle.');
+      err.statusCode = 403;
+      throw err;
     }
 
     const [session] = this.activeSessions.splice(sessionIndex, 1);
@@ -547,7 +570,7 @@ export class ParkingLotManager {
       vehicleType: session.vehicleType,
       spotId: session.spotId,
       ownerUsername: session.ownerUsername,
-      checkedOutBy: params.checkedOutBy || session.ownerUsername || 'guest',
+      checkedOutBy: actor?.username || params.checkedOutBy || session.ownerUsername || 'guest',
       entryTime: session.entryTime,
       exitTime,
       hoursBilled: calc.hoursBilled,
