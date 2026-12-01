@@ -3,6 +3,8 @@ import cors from 'cors';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { connectDB } from './db';
+import { SessionModel } from './models/SessionModel';
 import { ParkingLotManager } from './services/ParkingLotManager';
 
 const app = express();
@@ -117,20 +119,54 @@ function saveUsers(list: UserRecord[]): void {
 }
 
 const users: UserRecord[] = loadUsers();
-const sessions = new Map<string, AuthSession>();
 
-function getAuthSession(req: Request): AuthSession | undefined {
-  const token = String(req.headers['x-auth-token'] || '');
-  return sessions.get(token);
+async function createPersistedSession(user: UserRecord, ttlDays = 7): Promise<string> {
+  const token = `tok_${Date.now()}_${crypto.randomBytes(12).toString('hex')}`;
+  const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
+
+  await SessionModel.create({
+    token,
+    userId: user.id || user.username,
+    expiresAt
+  });
+
+  return token;
 }
 
-function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const activeAuth = getAuthSession(req);
-  if (!activeAuth) {
-    return res.status(401).json({ error: 'Unauthorized. Please sign in.' });
+async function getAuthSession(req: Request): Promise<AuthSession | undefined> {
+  const token = String(req.headers['x-auth-token'] || '').trim();
+  if (!token) return undefined;
+
+  const session = await SessionModel.findOne({
+    token,
+    expiresAt: { $gt: new Date() }
+  }).lean();
+
+  if (!session) return undefined;
+
+  const foundUser = users.find(
+    (u) => u.id === session.userId || u.username === session.userId
+  );
+  if (!foundUser) return undefined;
+
+  return {
+    username: foundUser.username,
+    role: foundUser.role
+  };
+}
+
+async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  try {
+    const activeAuth = await getAuthSession(req);
+    if (!activeAuth) {
+      return res.status(401).json({ error: 'Unauthorized. Please sign in.' });
+    }
+    (req as Request & { authUser?: AuthSession }).authUser = activeAuth;
+    next();
+  } catch (err) {
+    console.error('Auth check error:', err);
+    return res.status(500).json({ error: 'Failed to verify session.' });
   }
-  (req as Request & { authUser?: AuthSession }).authUser = activeAuth;
-  next();
 }
 
 function requireAdmin(req: Request, res: Response, next: NextFunction) {
@@ -141,67 +177,80 @@ function requireAdmin(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-app.post('/api/auth/register', (req: Request, res: Response) => {
-  const username = String(req.body?.username || '').trim().toLowerCase();
-  const password = String(req.body?.password || '');
-  const fullName = String(req.body?.fullName || '').trim() || username;
+app.post('/api/auth/register', async (req: Request, res: Response) => {
+  try {
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const fullName = String(req.body?.fullName || '').trim() || username;
 
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username and password are required.' });
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password are required.' });
+    }
+    if (users.some((u) => u.username === username)) {
+      return res.status(409).json({ error: 'Username already exists.' });
+    }
+
+    const creds = createSaltedHash(password);
+    const newUser: UserRecord = {
+      id: `USR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+      username,
+      fullName,
+      role: 'CUSTOMER',
+      ...creds,
+      createdAt: new Date().toISOString()
+    };
+    users.push(newUser);
+    saveUsers(users);
+
+    const token = await createPersistedSession(newUser);
+
+    return res.status(201).json({
+      token,
+      user: { username: newUser.username, fullName: newUser.fullName, role: newUser.role }
+    });
+  } catch (err) {
+    console.error('Register error:', err);
+    return res.status(500).json({ error: 'Unable to register user.' });
   }
-  if (users.some((u) => u.username === username)) {
-    return res.status(409).json({ error: 'Username already exists.' });
-  }
-
-  const creds = createSaltedHash(password);
-  const newUser: UserRecord = {
-    id: `USR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
-    username,
-    fullName,
-    role: 'CUSTOMER',
-    ...creds,
-    createdAt: new Date().toISOString()
-  };
-  users.push(newUser);
-  saveUsers(users);
-
-  const token = `tok_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  sessions.set(token, { username: newUser.username, role: newUser.role });
-
-  return res.status(201).json({
-    token,
-    user: { username: newUser.username, fullName: newUser.fullName, role: newUser.role }
-  });
 });
 
-app.post('/api/auth/login', (req: Request, res: Response) => {
-  const username = String(req.body?.username || '').trim().toLowerCase();
-  const password = String(req.body?.password || '');
-  const requestedRole = String(req.body?.role || 'CUSTOMER').trim().toUpperCase();
+app.post('/api/auth/login', async (req: Request, res: Response) => {
+  try {
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const requestedRole = String(req.body?.role || 'CUSTOMER').trim().toUpperCase();
 
-  const found = users.find((u) => u.username === username);
-  if (!found || !verifyUserPassword(found, password)) {
-    return res.status(401).json({ error: 'Invalid username or password.' });
+    const found = users.find((u) => u.username === username);
+    if (!found || !verifyUserPassword(found, password)) {
+      return res.status(401).json({ error: 'Invalid username or password.' });
+    }
+    if (requestedRole === 'ADMIN' && found.role !== 'ADMIN') {
+      return res.status(403).json({ error: 'This account does not have Administrator access.' });
+    }
+
+    const token = await createPersistedSession(found);
+
+    return res.json({
+      token,
+      user: { username: found.username, fullName: found.fullName, role: found.role }
+    });
+  } catch (err) {
+    console.error('Login error:', err);
+    return res.status(500).json({ error: 'Unable to sign in.' });
   }
-  if (requestedRole === 'ADMIN' && found.role !== 'ADMIN') {
-    return res.status(403).json({ error: 'This account does not have Administrator access.' });
-  }
-
-  const token = `tok_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  sessions.set(token, { username: found.username, role: found.role });
-
-  return res.json({
-    token,
-    user: { username: found.username, fullName: found.fullName, role: found.role }
-  });
 });
 
-app.post('/api/auth/logout', (req: Request, res: Response) => {
-  const token = String(req.headers['x-auth-token'] || '');
-  if (token) {
-    sessions.delete(token);
+app.post('/api/auth/logout', async (req: Request, res: Response) => {
+  try {
+    const token = String(req.headers['x-auth-token'] || '').trim();
+    if (token) {
+      await SessionModel.deleteOne({ token });
+    }
+    return res.json({ message: 'Logged out.' });
+  } catch (err) {
+    console.error('Logout error:', err);
+    return res.status(500).json({ error: 'Unable to log out.' });
   }
-  return res.json({ message: 'Logged out.' });
 });
 
 app.get('/api/parking/status', requireAuth, (req: Request, res: Response) => {
@@ -346,7 +395,16 @@ app.post('/api/admin/users', requireAuth, requireAdmin, (req: Request, res: Resp
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Smart Parking server running on http://localhost:${PORT}`);
-  console.log(`Serving frontend from: ${frontendDir}`);
+async function startServer() {
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(`Smart Parking server running on http://localhost:${PORT}`);
+    console.log(`Serving frontend from: ${frontendDir}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
 });

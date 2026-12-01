@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { Admin, Customer, User, UserRole } from '../models/User';
+import { SessionModel } from '../models/SessionModel';
 
 interface PersistedUserRecord {
   id: string;
@@ -17,7 +18,6 @@ export class AuthService {
   private readonly dataDir = path.join(__dirname, '../../data');
   private readonly usersFile = path.join(this.dataDir, 'users.json');
   private accounts: Map<string, PersistedUserRecord> = new Map();
-  private activeSessions: Map<string, User> = new Map();
 
   constructor() {
     this.ensureStorage();
@@ -95,15 +95,15 @@ export class AuthService {
     return this.instantiateUser(record);
   }
 
-  public registerCustomer(username: string, password: string, fullName: string) {
+  public async registerCustomer(username: string, password: string, fullName: string) {
     if (!fullName || fullName.trim().length < 2) {
       throw new Error('Please enter your full name.');
     }
     const customer = this.createAccount(username, password, fullName, 'CUSTOMER');
-    return this.createSession(customer);
+    return await this.createSession(customer);
   }
 
-  public login(username: string, password: string, expectedRole?: UserRole) {
+  public async login(username: string, password: string, expectedRole?: UserRole) {
     const normalized = username.trim().toLowerCase();
     const record = this.accounts.get(normalized);
 
@@ -116,12 +116,19 @@ export class AuthService {
     }
 
     const user = this.instantiateUser(record);
-    return this.createSession(user);
+    return await this.createSession(user);
   }
 
-  private createSession(user: User) {
+  private async createSession(user: User, ttlDays = 7) {
     const token = crypto.randomBytes(24).toString('hex');
-    this.activeSessions.set(token, user);
+    const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
+
+    await SessionModel.create({
+      token,
+      userId: user.id,
+      expiresAt
+    });
+
     return {
       token,
       user: {
@@ -133,12 +140,22 @@ export class AuthService {
     };
   }
 
-  public getUserByToken(token?: string): User | null {
+  public async getUserByToken(token?: string): Promise<User | null> {
     if (!token) return null;
-    return this.activeSessions.get(token) || null;
+    const session = await SessionModel.findOne({
+      token,
+      expiresAt: { $gt: new Date() }
+    }).lean();
+
+    if (!session) return null;
+
+    const rec = Array.from(this.accounts.values()).find(a => a.id === session.userId);
+    return rec ? this.instantiateUser(rec) : null;
   }
 
-  public logout(token?: string): void {
-    if (token) this.activeSessions.delete(token);
+  public async logout(token?: string): Promise<void> {
+    if (token) {
+      await SessionModel.deleteOne({ token });
+    }
   }
 }
